@@ -7,7 +7,8 @@
   var W = 1240;
   var FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
   var SERIF = '"Noto Serif TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",serif';
-  var INK = '#2B1B14', INK2 = '#5C463C', GOLD = '#E9A13B', CREAM = '#FFF8E8', BOXBG = '#F6E8D2';
+  var INK = '#2B1B14', INK2 = '#5C463C', CREAM = '#FFF8E8', BOXBG = '#F6E8D2', NUMBG = '#F4E4CF';
+  var SHADOW = 'rgba(70,40,25,0.28)';
   var loading = {};
 
   function loadScript(src) {
@@ -66,12 +67,6 @@
     return lines;
   }
 
-  function drawContain(ctx, im, x, y, w, h) {
-    var r = Math.min(w / im.naturalWidth, h / im.naturalHeight);
-    var dw = im.naturalWidth * r, dh = im.naturalHeight * r;
-    ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-  }
-
   function drawCover(ctx, im, x, y, w, h, fx) {
     var r = Math.max(w / im.naturalWidth, h / im.naturalHeight);
     var sw = w / r, sh = h / r;
@@ -84,6 +79,16 @@
     var r = Math.max(w / im.naturalWidth, h / im.naturalHeight);
     var sw = w / r / z, sh = h / r / z;
     ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
   // 將主／副行排成逐行清單；放唔落就整體縮細（f<1），保證唔出界
@@ -132,11 +137,33 @@
     var lines = Book.specLines(type === 'cover' ? { type: 'cover', pack: pack } : spec, o.lang, o.name);
     var textTop = 48 + G.imgH + 40, textBot = H - (hasNum ? 110 : 60), L;
 
+    // 插圖：好似一張畫貼喺書頁上——完整顯示（contain）、唔裁、唔疊字，圓角加柔和陰影
     if (spec.img) {
+      var ax = 48, ay = 48, aw = GW - 96, ah = G.imgH, im = imgs[spec.img];
+      var R = Math.round(GW * 0.011), px = ax, py = ay, pw = aw, ph = ah;
+      if (im && type !== 'ext') {
+        var s = Math.min(aw / im.naturalWidth, ah / im.naturalHeight);
+        pw = im.naturalWidth * s; ph = im.naturalHeight * s;
+        px = ax + (aw - pw) / 2; py = ay + (ah - ph) / 2;
+      }
+      ctx.save();
+      ctx.shadowColor = SHADOW;
+      ctx.shadowBlur = Math.round(GW * 0.019);
+      ctx.shadowOffsetY = Math.round(GW * 0.0057);
+      roundRect(ctx, px, py, pw, ph, R);
       ctx.fillStyle = BOXBG;
-      ctx.fillRect(48, 48, GW - 96, G.imgH);
-      if (type === 'ext') drawCoverZoom(ctx, imgs[spec.img], 48, 48, GW - 96, G.imgH, Book.EXT_ZOOM);
-      else drawContain(ctx, imgs[spec.img], 48, 48, GW - 96, G.imgH);
+      ctx.fill();
+      ctx.restore();
+      if (im) {
+        ctx.save();
+        roundRect(ctx, px, py, pw, ph, R);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        if (type === 'ext') drawCoverZoom(ctx, im, px, py, pw, ph, Book.EXT_ZOOM);
+        else ctx.drawImage(im, px, py, pw, ph);
+        ctx.restore();
+      }
     }
 
     {
@@ -151,11 +178,16 @@
     }
 
     if (hasNum) {
-      ctx.font = '700 ' + Math.round(sizes.num * scale) + 'px ' + FONT;
+      var npx = Math.round(sizes.num * scale);
+      ctx.fillStyle = NUMBG;
+      ctx.beginPath();
+      ctx.arc(GW / 2, H - 56, Math.round(npx * 1.25), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '700 ' + npx + 'px ' + FONT;
       ctx.fillStyle = INK2;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(num), GW / 2, H - 56);
+      ctx.fillText(String(num), GW / 2, H - 55);
     }
   }
 
@@ -167,12 +199,15 @@
     return t;
   }
 
-  function loadFonts(sample) {
+  // timeout（毫秒）：網上預覽唔好俾字款卡死，夠鐘照畫，字款到咗再重畫
+  function loadFonts(sample, timeout) {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     var tasks = ['700 40px "Noto Sans TC"', '400 40px "Noto Sans TC"', '900 40px "Noto Serif TC"'].map(function (f) {
       return document.fonts.load(f, sample).catch(function () {});
     });
-    return Promise.all(tasks).then(function () { return document.fonts.ready; });
+    var all = Promise.all(tasks).then(function () { return document.fonts.ready; });
+    if (!timeout) return all;
+    return Promise.race([all, new Promise(function (r) { setTimeout(r, timeout); })]);
   }
 
   // 逐頁畫上 canvas，即時轉 JPEG dataURL；回傳 { pages:[{data,w,h}], fmt, G }
@@ -302,5 +337,9 @@
       .then(function () { btn.disabled = false; btn.textContent = label; });
   }
 
-  window.PDFExport = { exportPdf: exportPdf, exportImages: exportImages, run: run, isIOS: isIOS };
+  window.PDFExport = {
+    exportPdf: exportPdf, exportImages: exportImages, run: run, isIOS: isIOS,
+    // 網上預覽同 PDF 用同一套畫法，睇到嘅就係下載到嘅
+    geometry: geometry, drawPage: drawPage, loadImage: loadImage, loadFonts: loadFonts, textSample: textSample
+  };
 })();

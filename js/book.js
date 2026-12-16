@@ -64,7 +64,6 @@
 
   function fill(t, name, theme) { var r = String(t == null ? '' : t).replace(/\{N\}/g, name); return theme == null ? r : r.replace(/\{T\}/g, theme); }
   function isEn(k) { return k === 'e'; }
-  function imgSrc(f) { return /^(blob:|data:|https?:)/.test(f) ? f : 'assets/' + f; }
 
   function titleParts(pack, lang, name) {
     var T = pack.title;
@@ -103,99 +102,48 @@
     return n;
   }
 
-  function textLines(cls, text, n) {
-    var box = el('span', 'lns');
-    (cls === 'zh' ? wrapZh(text, n) : [text]).forEach(function (t) { box.appendChild(el('span', 'ln', t)); });
-    return box;
-  }
+  var CHEV_L = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
+  var CHEV_R = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
 
-  function lineEls(lines, parent, n) {
-    lines.forEach(function (ln, i) {
-      var d = el('div', (i === 0 ? 'bk-main ' : 'bk-sub ') + ln.cls);
-      d.appendChild(textLines(ln.cls, ln.text, n));
-      parent.appendChild(d);
-    });
-  }
-
-  function buildPage(spec, o) {
-    var s = sizesFor(o.pack.age);
-    var page = el('div', 'bk-page' + (o.exportMode ? ' is-export' : '') + (o.fmt === 'sq' ? ' sq' : '') + (o.fmt === 'a4' ? ' a4p' : '') + (spec.type === 'ext' ? ' ext' : ''));
-    page.style.setProperty('--u', (o.u || 1) + 'px');
-    page.style.setProperty('--zhs', s.zh);
-    page.style.setProperty('--ens', s.en);
-    page.style.setProperty('--czhs', s.czh);
-    page.style.setProperty('--cens', s.cen);
-    page.style.setProperty('--nums', s.num);
-
-    if (spec.img) {
-      var box = el('div', 'bk-imgbox');
-      var img = document.createElement('img');
-      img.className = 'bk-img';
-      img.alt = spec.type === 'cover' ? '封面' : '';
-      if (!o.exportMode) img.loading = 'lazy';
-      img.decoding = 'async';
-      img.src = (o.imgMap && o.imgMap[spec.img]) || imgSrc(spec.img);
-      box.appendChild(img);
-      page.appendChild(box);
-    }
-
-    var txt;
-    if (spec.type === 'cover') {
-      txt = el('div', 'bk-text cover');
-      titleParts(o.pack, o.lang, o.name).forEach(function (t) {
-        var d = el('div', 'ct ' + t.cls);
-        d.appendChild(textLines(t.cls, t.text, s.ccpl));
-        txt.appendChild(d);
-      });
-    } else {
-      txt = el('div', 'bk-text');
-      lineEls(specLines(spec, o.lang, o.name), txt, s.cpl);
-      txt.appendChild(el('div', 'bk-num', String(o.num)));
-    }
-    page.appendChild(txt);
-    return page;
-  }
-
-  function buildAll(pack, o, width, specs) {
-    var u = width / BASE;
-    return (specs || pagesFor(pack)).map(function (spec, i) {
-      return buildPage(spec, { pack: pack, lang: o.lang, name: o.name, fmt: o.fmt, imgMap: o.imgMap, u: u, num: i + 1, exportMode: true });
-    });
-  }
-
-  // A4 橫版字區高度固定：排唔落就按比例縮細字（同 PDF 導出 fitText 一致），唔裁字
-  function fitA4Text(page) {
-    if (!page.classList.contains('a4p')) return;
-    var txt = page.querySelector('.bk-text');
-    if (!txt) return;
-    var cover = txt.classList.contains('cover');
-    var ka = cover ? '--czhs' : '--zhs', kb = cover ? '--cens' : '--ens';
-    var a = parseFloat(page.style.getPropertyValue(ka)) || 0;
-    var b = parseFloat(page.style.getPropertyValue(kb)) || 0;
-    if (!a || !b) return;
-    var f = 1;
-    for (var i = 0; i < 14 && txt.scrollHeight > txt.clientHeight + 1; i++) {
-      f *= 0.92;
-      page.style.setProperty(ka, Math.round(a * f));
-      page.style.setProperty(kb, Math.round(b * f));
-    }
-  }
-
+  // 網上翻書：每頁用 PDF 同一套 canvas 畫法（PDFExport.drawPage），睇到嘅版面＝下載到嘅版面
   function mount(container, pack, o) {
+    var X = window.PDFExport;
     var fmt = FORMATS[o.fmt] || FORMATS.a4;
+    var G = X.geometry(fmt);
     var specs = pagesFor(pack);
     var total = specs.length;
-    var idx = 0;
+    var idx = 0, alive = true, token = 0;
+    var cache = {};
+    function img(f) {
+      if (!cache[f]) cache[f] = X.loadImage(f).catch(function (e) { delete cache[f]; throw e; });
+      return cache[f];
+    }
 
     container.innerHTML = '';
     var stage = el('div', 'bk-stage');
+    var sheet = el('div', 'bk-sheet is-busy');
+    sheet.style.aspectRatio = G.W + ' / ' + G.H;
+    var canvas = document.createElement('canvas');
+    canvas.width = G.W;
+    canvas.height = G.H;
+    canvas.className = 'bk-canvas';
+    canvas.setAttribute('role', 'img');
+    var veil = el('div', 'bk-veil');
+    veil.appendChild(el('span', 'bk-spin'));
+    var err = el('div', 'bk-err', '插圖載入唔到，請檢查網絡再試');
+    sheet.appendChild(canvas); sheet.appendChild(veil); sheet.appendChild(err);
+    stage.appendChild(sheet);
+
     var nav = el('div', 'viewer-nav');
-    var prev = el('button', 'roundbtn', '‹');
-    var next = el('button', 'roundbtn', '›');
+    var prev = el('button', 'roundbtn');
+    var next = el('button', 'roundbtn');
     prev.type = next.type = 'button';
+    prev.innerHTML = CHEV_L;
+    next.innerHTML = CHEV_R;
     prev.setAttribute('aria-label', '上一頁');
     next.setAttribute('aria-label', '下一頁');
     var pager = el('div', 'pager');
+    pager.setAttribute('aria-live', 'polite');
     nav.appendChild(prev); nav.appendChild(pager); nav.appendChild(next);
     var dots = el('div', 'dots');
     var dotEls = specs.map(function (_, i) {
@@ -208,60 +156,99 @@
     });
     container.appendChild(stage); container.appendChild(nav); container.appendChild(dots);
 
-    function render() {
-      var u = Math.max(stage.clientWidth, 200) / BASE;
-      stage.innerHTML = '';
-      var pg = buildPage(specs[idx], { pack: pack, lang: o.lang, name: o.name, fmt: o.fmt, u: u, num: idx + 1 });
-      stage.appendChild(pg);
-      fitA4Text(pg);
+    var ctx = canvas.getContext('2d');
+    var fonts = X.loadFonts(X.textSample(specs, pack, o), 2500);
+
+    function pageLabel(i) {
+      var spec = specs[i];
+      var lines = specLines(spec.type === 'cover' ? { type: 'cover', pack: pack } : spec, o.lang, o.name);
+      return (i === 0 ? '封面：' : '第 ' + (i + 1) + ' 頁：') + lines.map(function (l) { return l.text; }).join(' ');
+    }
+
+    function paint(i, dir) {
+      var my = ++token, spec = specs[i];
+      sheet.classList.add('is-busy');
+      var pic = spec.img ? img(spec.img) : Promise.resolve(null);
+      Promise.all([fonts, pic.catch(function () { return false; })]).then(function (r) {
+        if (!alive || my !== token) return;
+        var map = {};
+        if (spec.img && r[1]) map[spec.img] = r[1];
+        X.drawPage(ctx, spec, pack, o, map, G, i + 1);
+        canvas.setAttribute('aria-label', pageLabel(i));
+        sheet.classList.remove('is-busy');
+        sheet.classList.toggle('is-err', r[1] === false);
+        if (dir) {
+          sheet.classList.remove('turn-l', 'turn-r');
+          void sheet.offsetWidth;
+          sheet.classList.add(dir > 0 ? 'turn-r' : 'turn-l');
+        }
+      });
+      [i + 1, i - 1, i + 2].forEach(function (k) {
+        var s = specs[k];
+        if (s && s.img) img(s.img).catch(function () {});
+      });
+    }
+
+    function update() {
       pager.textContent = '第 ' + (idx + 1) + ' 頁 / 共 ' + total + ' 頁';
       prev.disabled = idx === 0;
       next.disabled = idx === total - 1;
-      dotEls.forEach(function (d, i) { d.classList.toggle('on', i === idx); });
-      var ahead = specs[idx + 1];
-      if (ahead && ahead.img) { var pre = new Image(); pre.src = imgSrc(ahead.img); }
+      dotEls.forEach(function (d, i) {
+        d.classList.toggle('on', i === idx);
+        if (i === idx) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+      });
     }
     function go(i) {
       i = Math.max(0, Math.min(total - 1, i));
       if (i === idx) return;
-      idx = i; render();
+      var dir = i - idx;
+      idx = i;
+      update();
+      paint(idx, dir);
     }
     function onKey(e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (e.key === 'ArrowLeft') go(idx - 1);
       else if (e.key === 'ArrowRight') go(idx + 1);
     }
+    function onFonts() { if (alive) paint(idx, 0); }
     prev.addEventListener('click', function () { go(idx - 1); });
     next.addEventListener('click', function () { go(idx + 1); });
     document.addEventListener('keydown', onKey);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts);
 
-    var sx = null;
-    stage.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-    stage.addEventListener('touchend', function (e) {
+    // 撳書頁左右兩邊都可以翻頁；手機打橫掃都得
+    var sx = null, swiped = false;
+    sheet.addEventListener('click', function (e) {
+      if (swiped) { swiped = false; return; }
+      var b = sheet.getBoundingClientRect(), x = (e.clientX - b.left) / b.width;
+      if (x > 0.6) go(idx + 1);
+      else if (x < 0.4) go(idx - 1);
+    });
+    sheet.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; swiped = false; }, { passive: true });
+    sheet.addEventListener('touchend', function (e) {
       if (sx == null) return;
-      var dx = e.changedTouches[0].clientX - sx; sx = null;
-      if (Math.abs(dx) > 48) go(idx + (dx < 0 ? 1 : -1));
+      var dx = e.changedTouches[0].clientX - sx;
+      sx = null;
+      if (Math.abs(dx) > 48) { swiped = true; go(idx + (dx < 0 ? 1 : -1)); }
     });
 
-    var lastW = 0, ro = null;
-    if (window.ResizeObserver) {
-      ro = new ResizeObserver(function () {
-        var w = stage.clientWidth;
-        if (w && Math.abs(w - lastW) > 1) { lastW = w; render(); }
-      });
-      ro.observe(stage);
-    }
-    render();
+    update();
+    paint(0, 0);
 
     return {
       go: go,
-      destroy: function () { document.removeEventListener('keydown', onKey); if (ro) ro.disconnect(); }
+      destroy: function () {
+        alive = false;
+        document.removeEventListener('keydown', onKey);
+        if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
+      }
     };
   }
 
   window.Book = {
     LANGS: LANGS, FORMATS: FORMATS, EXT_ZOOM: EXT_ZOOM, BASE: BASE, MAX_IMG_W: MAX_IMG_W, AGE_TYPE: AGE_TYPE, wrapZh: wrapZh,
     init: init, setScenes: setScenes, specLines: specLines, sizesFor: sizesFor, fill: fill, titleParts: titleParts, bookTitle: bookTitle,
-    pageLines: pageLines, pagesFor: pagesFor, buildPage: buildPage, buildAll: buildAll, mount: mount
+    pageLines: pageLines, pagesFor: pagesFor, mount: mount
   };
 })();

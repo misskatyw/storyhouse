@@ -3,18 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>Katy的小小故事屋 · 個人化兒童繪本</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="將小朋友嘅成長一刻，整成一本屬於佢嘅繪本。罐頭素材即刻出書，或者拎 Prompt 包自己生圖。">
+<meta name="theme-color" content="#FBE6E4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shell.css">
-<link rel="stylesheet" href="css/book.css">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shell.css?v=20261216">
+<link rel="stylesheet" href="css/book.css?v=20261216">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.5h3v5.5H17a1.5 1.5 0 0 0 1.5-1.5V9.5"/></symbol>
+    <symbol id="i-shelf" viewBox="0 0 24 24"><rect x="3.5" y="4" width="4" height="16" rx="1"/><rect x="9.5" y="4" width="4" height="16" rx="1"/><path d="m16 5.2 3.6-.9 3 14.6-3.7.8Z"/></symbol>
+    <symbol id="i-make" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4L8 20H4v-4Z"/><path d="m12.5 7.5 4 4"/><path d="M19 2.5v3M17.5 4h3"/></symbol>
+    <symbol id="i-skill" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/><path d="M4.5 15.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  </defs>
+</svg>
+
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="#/home">Katy的小小故事屋<small>個人化兒童繪本</small></a>
+    <a class="brand" href="#/home" aria-label="Katy的小小故事屋 首頁">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M4.5 19 20 6.5 35.5 19" fill="none" stroke="#3A2731" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="17" width="22" height="18" rx="4.5" fill="#D4472F"/><path d="M12.6 23.2c2.6-1.3 5-1.3 7.4 0v7.6c-2.4-1.3-4.8-1.3-7.4 0Z" fill="#FFF7EC"/><path d="M27.4 23.2c-2.6-1.3-5-1.3-7.4 0v7.6c2.4-1.3 4.8-1.3 7.4 0Z" fill="#FCE3DF"/></svg>
+      <span class="brand-txt">Katy的小小故事屋<small>個人化兒童繪本</small></span>
+    </a>
     <nav class="nav" aria-label="主選單">
       <a href="#/home" data-nav="home">首頁</a>
       <a href="#/shelf" data-nav="shelf">書架</a>
@@ -22,87 +38,139 @@
       <a href="#/skill" data-nav="skill">繪本 Skill</a>
     </nav>
     <button class="iconbtn" id="siteShare" type="button" aria-label="分享呢個網站" title="分享">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      <svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>
     </button>
   </div>
 </header>
 
 <main class="main">
-  <!-- VIEW 1 首頁 -->
-  <section class="view" id="view-home" data-view="home" hidden>
+  <!-- 首頁 -->
+  <section class="view home" id="view-home" data-view="home" hidden>
     <div class="hero">
-      <img src="assets/hero.webp" alt="Katy的小小故事屋繪本插圖" width="1600" height="1067">
-      <div class="hero-txt">
-        <span class="hero-badge">為 0–6 歲小朋友而設</span>
-        <h1>將小朋友嘅成長一刻，<br>整成一本屬於佢嘅繪本</h1>
-        <p>兩種整法，任揀一種：<strong>罐頭素材</strong>即揀即出書；<strong>Prompt 制</strong>最似你小朋友。</p>
-        <div class="hero-cta">
-          <a class="cta" href="#/create">開始整書</a>
-          <a class="cta ghost" id="seeSample" href="#/book/school?n=%E5%B0%8F%E6%99%B4&l=c&f=a4">睇吓成品 →</a>
+      <span class="petal p1"></span><span class="petal p2"></span><span class="petal p3"></span><span class="petal p4"></span><span class="petal p5"></span>
+      <div class="hero-in">
+        <div class="hero-art">
+          <span class="sheet" aria-hidden="true"></span>
+          <img src="assets/hero.webp" alt="媽媽同小朋友喺櫻花樹下一齊睇繪本嘅插圖" width="1600" height="1067" fetchpriority="high">
+        </div>
+        <div class="hero-txt">
+          <span class="badge">為 0–6 歲小朋友而設</span>
+          <h1><span class="nb">將小朋友嘅成長一刻，</span><span class="nb">整成一本屬於佢嘅繪本</span></h1>
+          <p class="lead">兩種整法，任揀一種：<strong>罐頭素材</strong>即揀即出書；<strong>Prompt 制</strong>最似你小朋友。</p>
+          <div class="hero-cta">
+            <a class="btn primary" href="#/create">開始整書</a>
+            <a class="btn ghost" id="seeSample" href="#/book/school?n=%E5%B0%8F%E6%99%B4&amp;l=c&amp;f=a4">睇吓成品 →</a>
+          </div>
+          <ul class="perks">
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>廣東話／書面語／English</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>即刻下載 A4 PDF</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>唔使登記</li>
+          </ul>
         </div>
       </div>
     </div>
 
-    <section class="block">
-      <div class="sec-head"><h2>精選推介</h2><p>三套最多家長揀嘅繪本，撳入去就可以整</p></div>
-      <div class="featured" id="featured"></div>
-    </section>
-
-    <section class="block">
-      <div class="sec-head"><h2>揀年齡</h2><p>撳入去睇該年齡嘅書架</p></div>
-      <div class="agegrid" id="ageTiles"></div>
-    </section>
-
-    <section class="block">
-      <div class="sec-head"><h2>兩種整法</h2></div>
-      <div class="modegrid">
-        <a class="modecard" href="#/shelf">
-          <span class="tag alt">即刻出書</span>
-          <h3>🥫 罐頭素材制</h3>
-          <p>用現成插圖套裝，填個名就出書連 PDF。主角、歲數、性別跟套裝走，文字唔改得。</p>
-        </a>
-        <a class="modecard sel" href="#/create/prompt">
-          <span class="tag">最似你小朋友 · 推介</span>
-          <h3>✍️ Prompt 制</h3>
-          <p>網站幫你寫好成套 Prompt，拎去 ChatGPT／Gemini 生圖。文字改得，幾多歲都跟到。</p>
-        </a>
+    <section class="band steps-band" aria-labelledby="hStep">
+      <div class="wrap">
+        <h2 class="band-title" id="hStep">三步出書</h2>
+        <ol class="steps">
+          <li><b>揀一本</b><span>書架有現成插圖套裝；想似足自己小朋友，就用 Prompt 制。</span></li>
+          <li><b>填個名</b><span>再揀語言同格式，唔使上載相都整到。</span></li>
+          <li><b>出書</b><span>網上即刻翻睇，下載 PDF，或者 send 俾屋企人。</span></li>
+        </ol>
       </div>
-      <a class="cta ghost" href="#/skill" style="display:flex;margin-top:12px">📚 繪本 Skill（免費下載）</a>
+    </section>
+
+    <section class="band cream" aria-labelledby="hFeat">
+      <div class="wrap">
+        <div class="band-head">
+          <div><h2 class="band-title" id="hFeat">精選推介</h2><p>由呢三本開始，撳入去就可以整</p></div>
+          <a class="more" href="#/shelf">睇晒成個書架 <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="featured" id="featured"></div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="hAge">
+      <div class="wrap">
+        <h2 class="band-title" id="hAge">揀年齡</h2>
+        <p class="band-sub">撳入去睇該年齡嘅書架</p>
+        <div class="agegrid" id="ageTiles"></div>
+      </div>
+    </section>
+
+    <section class="band blush" aria-labelledby="hMode">
+      <div class="wrap">
+        <h2 class="band-title" id="hMode">兩種整法</h2>
+        <p class="band-sub">趕時間揀罐頭；想主角似返自己小朋友，揀 Prompt。</p>
+        <div id="homeModes"></div>
+      </div>
     </section>
   </section>
 
-  <!-- VIEW 書架 -->
+  <!-- 書架 -->
   <section class="view" id="view-shelf" data-view="shelf" hidden>
-    <div class="sec-head"><h2>書架</h2><p>現成插圖套裝，填個名就出書</p></div>
-    <div class="filters">
-      <div class="agetabs" id="ageFilter" role="group" aria-label="年齡篩選"></div>
-      <div class="agetabs" id="genderFilter" role="group" aria-label="性別篩選"></div>
+    <div class="page-head">
+      <h2>書架</h2>
+      <p>現成插圖套裝，填個名就出書</p>
+    </div>
+    <div class="filterbar">
+      <div class="seg" id="ageFilter" role="group" aria-label="年齡篩選"></div>
+      <div class="filter-row2">
+        <div class="seg" id="genderFilter" role="group" aria-label="性別篩選"></div>
+        <span class="count" id="shelfCount" aria-live="polite"></span>
+      </div>
     </div>
     <div class="shelf" id="shelfGrid"></div>
     <p class="empty" id="shelfEmpty" hidden></p>
   </section>
 
-  <!-- VIEW 2 製作 -->
+  <!-- 製作 -->
   <section class="view" id="view-create" data-view="create" hidden></section>
 
-  <!-- VIEW 3 成品 -->
+  <!-- 成品 -->
   <section class="view" id="view-book" data-view="book" hidden></section>
 
-  <!-- VIEW Skill -->
+  <!-- Skill -->
   <section class="view" id="view-skill" data-view="skill" hidden>
-    <div class="sec-head"><h2>繪本 Skill（免費下載）</h2></div>
-    <div class="card">
-      <p>下載 SKILL.md 之後，要將個檔案上載俾你用嘅 AI（例如 ChatGPT），唔好只係俾條 link 或者 repo 名，AI 係讀唔到、會靠估亂做；見到 AI 出返「讀檔回報」先算載入成功。</p>
-      <p><a class="cta" href="skill/SKILL.md" download>下載 SKILL.md</a></p>
-      <p><a class="cta" href="skill/PROMPT.md" download>下載 PROMPT.md</a></p>
-      <p><a class="cta" href="skill/README.md" download>下載 README.md</a></p>
-      <p><a href="https://github.com/misskatyw/picture-book-skill" target="_blank" rel="noopener">https://github.com/misskatyw/picture-book-skill</a></p>
+    <div class="skill">
+      <div class="page-head">
+        <h2>繪本 Skill（免費下載）</h2>
+        <p>將成套整繪本嘅規矩交俾你自己嘅 AI，喺佢度一步步整。</p>
+      </div>
+      <div class="card warnbox">
+        <p>下載 SKILL.md 之後，要將個檔案上載俾你用嘅 AI（例如 ChatGPT），唔好只係俾條 link 或者 repo 名，AI 係讀唔到、會靠估亂做；見到 AI 出返「讀檔回報」先算載入成功。</p>
+      </div>
+      <ol class="steps compact">
+        <li><b>下載 SKILL.md</b><span>撳下面第一個掣。</span></li>
+        <li><b>上載俾 AI</b><span>開新對話，將個檔案本身上載入去（唔係貼 link）。</span></li>
+        <li><b>睇讀檔回報</b><span>AI 出返「讀檔回報」先算載入成功，之後佢會逐條問你問題。</span></li>
+      </ol>
+      <div class="dl-grid">
+        <a class="dl main-dl" href="skill/SKILL.md" download>
+          <span class="dl-ic"><svg class="ic" aria-hidden="true"><use href="#i-skill"/></svg></span>
+          <span class="dl-txt"><b>下載 SKILL.md</b><small>主檔：問卷 → 人物設定 → 故事 → 試版 → 生圖 → 砌 PDF</small></span>
+        </a>
+        <a class="dl" href="skill/PROMPT.md" download>
+          <span class="dl-ic"><svg class="ic" aria-hidden="true"><use href="#i-skill"/></svg></span>
+          <span class="dl-txt"><b>下載 PROMPT.md</b><small>同一套規矩寫成成段文字，貼入任何 AI 對話就用得</small></span>
+        </a>
+        <a class="dl" href="skill/README.md" download>
+          <span class="dl-ic"><svg class="ic" aria-hidden="true"><use href="#i-skill"/></svg></span>
+          <span class="dl-txt"><b>下載 README.md</b><small>點用、啟動咒語同檔案說明</small></span>
+        </a>
+      </div>
+      <p class="gh"><a href="https://github.com/misskatyw/picture-book-skill" target="_blank" rel="noopener">https://github.com/misskatyw/picture-book-skill</a></p>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
   <div class="foot-in">
+    <div class="foot-brand">
+      <b>Katy的小小故事屋</b>
+      <span>個人化兒童繪本</span>
+    </div>
     <div class="foot-links">
       <a href="https://misskatyw.github.io/katy-site/" target="_blank" rel="noopener">個人網站</a>
       <a href="https://www.instagram.com/misskw3_3" target="_blank" rel="noopener">Instagram @misskw3_3</a>
@@ -111,11 +179,18 @@
   </div>
 </footer>
 
+<nav class="tabbar" aria-label="主選單（手機）">
+  <a href="#/home" data-nav="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>首頁</span></a>
+  <a href="#/shelf" data-nav="shelf"><svg class="ic" aria-hidden="true"><use href="#i-shelf"/></svg><span>書架</span></a>
+  <a href="#/create" data-nav="create"><svg class="ic" aria-hidden="true"><use href="#i-make"/></svg><span>整書</span></a>
+  <a href="#/skill" data-nav="skill"><svg class="ic" aria-hidden="true"><use href="#i-skill"/></svg><span>Skill</span></a>
+</nav>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/share.js"></script>
-<script src="js/book.js"></script>
-<script src="js/pdf.js"></script>
-<script src="js/app.js"></script>
+<script src="js/share.js?v=20261216"></script>
+<script src="js/book.js?v=20261216"></script>
+<script src="js/pdf.js?v=20261216"></script>
+<script src="js/app.js?v=20261216"></script>
 </body>
 </html>

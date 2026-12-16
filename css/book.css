@@ -1,88 +1,46 @@
-/* 書頁容器：上圖下字。--u = 每 900px 基準 1px 嘅實際長度；字號 = --u × px 數 */
-*,*::before,*::after{box-sizing:border-box}
+/* 翻書預覽：書頁由 canvas 畫（同 PDF 同一套畫法），呢度只管外框、翻頁同按鈕 */
 
-.bookframe{margin-top:12px;background:var(--bg2);border:1px solid var(--line);border-radius:26px;padding:12px;box-shadow:var(--shadow)}
-.bk-stage{width:100%}
+.bookframe{position:relative;margin-top:6px;padding:clamp(14px,3.2vw,34px) clamp(12px,3.2vw,34px) clamp(16px,2.6vw,26px);border-radius:30px;background:radial-gradient(120% 90% at 50% 0%,#FFFFFF 0%,var(--cream) 58%,#FBE6D8 100%);border:1px solid var(--line)}
+.bk-stage{position:relative;padding:0 4px 10px}
 
-.bk-page{position:relative;width:100%;overflow:hidden;border-radius:14px;background:#FFF8E8;border:1px solid var(--line);box-shadow:var(--shadow);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#2B1B14}
-.bk-page.is-export{border:0;border-radius:0;box-shadow:none}
+/* 書頁：底下疊住幾張紙，好似一本真書 */
+.bk-sheet{position:relative;width:100%;border-radius:8px;background:#FFF8E8;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 2px 0 #E9D8C2,0 4px 0 -1px #FFF8E8,0 5px 0 -1px #E4D1BA,0 8px 0 -3px #FFF8E8,0 9px 0 -3px #DECAB1,0 28px 44px -22px rgba(80,40,30,.55)}
+.bk-canvas{display:block;width:100%;height:100%;transform-origin:50% 50%}
 
-/* 圖區：完整顯示，唔裁、唔疊字 */
-.bk-imgbox{width:100%;background:#F6E8D2;line-height:0}
-.bk-img{display:block;width:100%;height:auto}
-.bk-page.sq .bk-imgbox{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
-.bk-page.sq .bk-img{width:100%;height:100%;object-fit:contain}
+.bk-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,248,232,.55);opacity:0;pointer-events:none;transition:opacity .18s}
+.bk-sheet.is-busy .bk-veil{opacity:1;transition-delay:.15s}
+.bk-spin{width:40px;height:40px;border-radius:50%;border:4px solid rgba(212,71,47,.18);border-top-color:var(--red);animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bk-err{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;border-radius:999px;padding:6px 14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.bk-sheet.is-err .bk-err{opacity:1}
 
-/* A4 橫版：固定 297:210，上圖（62%）下字 */
-.bk-page.a4p{aspect-ratio:297/210;display:flex;flex-direction:column}
-.bk-page.a4p .bk-imgbox{flex:0 0 62%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.bk-page.a4p .bk-img{width:100%;height:100%;object-fit:contain}
-.bk-page.a4p .bk-text{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
+.bk-sheet.turn-r .bk-canvas{animation:turnR .34s ease}
+.bk-sheet.turn-l .bk-canvas{animation:turnL .34s ease}
+@keyframes turnR{from{opacity:.25;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes turnL{from{opacity:.25;transform:translateX(-14px)}to{opacity:1;transform:none}}
 
-/* 延伸頁：最後一頁故事圖向中心放大 1.6 倍裁切 */
-.bk-page.ext .bk-imgbox{overflow:hidden}
-.bk-page.ext .bk-img{object-fit:cover;transform:scale(1.6);transform-origin:50% 50%}
-.bk-page.ext:not(.a4p):not(.sq) .bk-imgbox{aspect-ratio:1144/940}
-.bk-page.ext:not(.a4p):not(.sq) .bk-img{height:100%}
+/* 翻頁掣 */
+.viewer-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:10px}
+.roundbtn{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--card);color:var(--red-d);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-s);transition:transform .12s,background .15s,color .15s}
+.roundbtn .ic{width:26px;height:26px;stroke-width:2.4}
+.roundbtn:not(:disabled):hover{background:var(--red);color:#fff}
+.roundbtn:not(:disabled):active{transform:scale(.94)}
+.roundbtn:disabled{opacity:.35;box-shadow:none;cursor:default}
+.pager{font-weight:700;font-size:15.5px;text-align:center;color:var(--ink2)}
+.dots{display:flex;gap:2px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.dots button{position:relative;width:22px;height:22px;padding:0;border:0;background:none}
+.dots button::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:999px;background:var(--line2);transform:translate(-50%,-50%);transition:width .2s,background .2s}
+.dots button.on::before{width:22px;background:var(--red)}
 
-/* 字區：同圖區上下分開，高度跟行數自然增長，唔縮字唔裁字 */
-.bk-text{width:100%;background:#FFF8E8;border-top:calc(var(--u)*3) solid #F0DEC9;padding:calc(var(--u)*26) calc(var(--u)*28) calc(var(--u)*18);text-align:center}
-.bk-main,.bk-sub{overflow:visible}
-.lns{display:block}
-.bk-main{font-weight:800;line-height:1.35}
-.bk-sub{font-weight:500;color:#5C463C;line-height:1.35;margin-top:calc(var(--u)*10)}
-.bk-main .ln,.bk-sub .ln{display:block;white-space:nowrap}
-.bk-main.en .ln,.bk-sub.en .ln{white-space:normal;overflow-wrap:break-word}
-.bk-main.zh{font-size:calc(var(--u)*var(--zhs))}
-.bk-main.en{font-size:calc(var(--u)*var(--ens))}
-.bk-sub.zh{font-size:calc(var(--u)*var(--zhs)*.8)}
-.bk-sub.en{font-size:calc(var(--u)*var(--ens)*.8)}
-
-/* 封面：標題放喺封面圖下方字區 */
-.bk-text.cover{padding-top:calc(var(--u)*24);padding-bottom:calc(var(--u)*28)}
-.bk-text .ct{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;line-height:1.3}
-.bk-text .ct.zh{font-size:calc(var(--u)*var(--czhs))}
-.bk-text .ct.en{font-size:calc(var(--u)*var(--cens))}
-.bk-text .ct .ln{display:block;white-space:nowrap}
-.bk-text .ct.en .ln{white-space:normal;overflow-wrap:break-word}
-.bk-text .ct+.ct{margin-top:calc(var(--u)*8);font-weight:700;color:#5C463C}
-
-/* 頁碼 17px 基準，放喺字區底，唔壓圖 */
-.bk-num{margin-top:calc(var(--u)*14);font-size:calc(var(--u)*var(--nums));font-weight:700;color:#5C463C;line-height:1}
-
-/* 翻頁 */
-.viewer-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;gap:8px}
-.roundbtn{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:26px;font-weight:900;color:var(--accent-d);display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:var(--shadow)}
-.roundbtn:disabled{opacity:.35;box-shadow:none}
-.roundbtn:not(:disabled):active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.pager{font-weight:900;font-size:16px;text-align:center}
-.dots{display:flex;gap:7px;justify-content:center;margin-top:10px;flex-wrap:wrap}
-.dots button{width:11px;height:11px;padding:0;border:0;border-radius:50%;background:var(--line)}
-.dots button.on{background:var(--accent);transform:scale(1.25)}
-
-/* 匯出用離屏容器 */
-.export-host{position:fixed;left:-99999px;top:0;pointer-events:none}
-
-/* PDF 結果面板 */
-.pdfpanel{margin-top:14px;border:2px solid var(--sage);background:#EAF1E6;border-radius:16px;padding:14px 16px;color:var(--sage-d);font-weight:700}
-.pdfpanel.err{border-color:#C0392B;background:#FFF3F0;color:#8E2A1E}
+/* PDF 結果面板：喺下載掣正下面 */
+.pdfpanel{margin-top:12px;border:0;background:var(--leaf-bg);border-radius:18px;padding:14px 16px;color:var(--leaf);font-weight:700}
+.pdfpanel.err{background:#FFF0EC;color:#8E2A1E}
 .pdfpanel p{margin:0 0 10px;font-size:15px}
 .pdfpanel .cta{width:100%}
 .actions .pdfpanel{grid-column:1/-1}
 
-/* Prompt 精靈 */
-.wizsteps{display:flex;gap:6px;margin:10px 0 16px}
-.wizsteps span{flex:1;text-align:center;font-size:12.5px;font-weight:900;padding:6px 2px;border-radius:999px;background:var(--bg2);color:var(--ink2)}
-.wizsteps span.on{background:var(--accent);color:#fff}
-.wizsteps span.ok{background:var(--sage);color:#fff}
-.donewhen{margin-top:14px;font-size:14.5px;color:var(--sage-d);background:#EAF1E6;border-radius:12px;padding:10px 14px}
-.promptbox{margin-top:12px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
-.uplist{display:grid;gap:10px;margin-top:12px}
-.uprow{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
-.uprow img{width:72px;height:54px;object-fit:cover;border-radius:8px;flex:none;background:#F6E8D2}
-.uprow .nm{flex:1;font-weight:700;font-size:14.5px}
-.agegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (min-width:720px){.agegrid{grid-template-columns:repeat(4,1fr)}}
-.agegrid .modecard{padding:18px 16px;text-align:center}
-.agegrid .modecard h3{font-size:19px;margin:0 0 4px}
-.agegrid .modecard p{font-size:13.5px}
+@media (max-width:760px){
+  .bookframe{border-radius:24px;margin-left:calc(var(--gut) * -1 + 6px);margin-right:calc(var(--gut) * -1 + 6px)}
+  .roundbtn{width:48px;height:48px}
+}

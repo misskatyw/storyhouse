@@ -24,9 +24,20 @@
   function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 8); }
   function scrollKeep(fn) { var y = window.scrollY; fn(); window.scrollTo(0, y); }
 
+  var THUMB = 'assets/thumb/';
+  function thumb(f) { return THUMB + esc(f); }
+  function svg(paths, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + paths + '</svg>'; }
+  function icon(id) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + id + '"/></svg>'; }
+  var FMT_IC = {
+    a4: svg('<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 14.5h18"/>'),
+    sq: svg('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 15.5h15"/>'),
+    img: svg('<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3 2.5-2.5 4 4"/>')
+  };
+  var UP_IC = svg('<path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4.5 14v4.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V14"/>');
+
   function chipsHtml(items, sel) {
     return items.map(function (it) {
-      return '<button type="button" class="opt' + (it.v === sel ? ' sel' : '') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.v === sel) + '">' + esc(it.label) + '</button>';
+      return '<button type="button" class="opt' + (it.v === sel ? ' sel' : '') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.v === sel) + '">' + (it.icon || '') + esc(it.label) + '</button>';
     }).join('');
   }
   function onChips(root, sel, cb) {
@@ -42,18 +53,33 @@
       .map(function (k) { return { v: k, label: Book.LANGS[k].label }; });
   }
   function fmtItems() {
-    return Object.keys(Book.FORMATS).map(function (k) { return { v: k, label: Book.FORMATS[k].label }; });
+    return Object.keys(Book.FORMATS).map(function (k) { return { v: k, label: Book.FORMATS[k].label, icon: FMT_IC[k] }; });
   }
 
   /* ---------- 首頁 ---------- */
   function packCard(p, badge) {
     var title = Book.fill(p.title.zh, SAMPLE);
-    return '<a class="packcard" href="#/create/can/' + esc(p.art) + '">' +
-      '<img src="assets/' + esc(p.cover) + '" alt="' + esc(title) + '封面" loading="lazy">' +
-      '<div class="pbody">' + (badge ? '<span class="tag alt">即刻出書</span>' : '') +
-      '<h3>《' + esc(title) + '》</h3>' +
-      '<p>' + esc(p.theme) + ' · ' + esc(p.age) + ' · ' + esc(p.gender) + '</p>' +
-      '<span class="pages">共 ' + totalPages(p) + ' 頁</span></div></a>';
+    return '<a class="bookcard" href="#/create/can/' + esc(p.art) + '">' +
+      '<span class="bc-cover"><img src="' + thumb(p.cover) + '" alt="《' + esc(title) + '》封面" loading="lazy" decoding="async" width="640" height="427"><span class="bc-age">' + esc(p.age) + '</span></span>' +
+      '<span class="bc-body">' + (badge ? '<span class="tag alt" style="align-self:flex-start;margin-bottom:4px">即刻出書</span>' : '') +
+      '<b class="bc-theme">' + esc(p.theme) + '</b>' +
+      '<span class="bc-title">《' + esc(title) + '》</span>' +
+      '<span class="bc-meta"><span>' + esc(p.gender) + '</span><span>共 ' + totalPages(p) + ' 頁</span></span></span></a>';
+  }
+
+  function modesHtml() {
+    function pics(files) { return files.map(function (f) { return '<img src="' + thumb(f) + '" alt="" loading="lazy" decoding="async">'; }).join(''); }
+    var canPics = FEATURED.map(packByArt).filter(Boolean).map(function (p) { return p.cover; });
+    var stylePics = [2, 0, 7].map(function (i) { return D.styles[i] && D.styles[i].img; }).filter(Boolean);
+    return '<div class="modes">' +
+      '<a class="mode can" href="#/shelf"><div class="mode-pics">' + pics(canPics) + '</div><div class="mode-body">' +
+      '<span class="tag alt">即刻出書</span><h3>罐頭素材制</h3><p>用現成插圖套裝，填個名就出書連 PDF。主角、歲數、性別跟套裝走，文字唔改得。</p>' +
+      '<span class="mode-go">去書架揀書' + icon('arrow') + '</span></div></a>' +
+      '<div class="mode-col"><a class="mode rec" href="#/create/prompt"><div class="mode-pics">' + pics(stylePics) + '</div><div class="mode-body">' +
+      '<span class="tag">最似你小朋友 · 推介</span><h3>Prompt 制</h3><p>網站幫你寫好成套 Prompt，拎去 ChatGPT／Gemini 生圖。文字改得，幾多歲都跟到。</p>' +
+      '<span class="mode-go">開始填設定' + icon('arrow') + '</span></div></a>' +
+      '<a class="skillstrip" href="#/skill"><span class="dl-ic">' + icon('skill') + '</span><span><b>繪本 Skill（免費下載）</b><small>想喺自己個 AI 度一步步整，就下載呢份 Skill。</small></span></a></div>' +
+      '</div>';
   }
 
   function renderFeatured() {
@@ -64,7 +90,7 @@
     var ages = [{ v: 'all', label: '全部' }].concat(AGES.map(function (a) { return { v: a, label: a }; }));
     var gens = [{ v: 'all', label: '全部' }].concat(GENDERS.map(function (g) { return { v: g, label: g }; }));
     function html(items, sel) {
-      return items.map(function (it) { return '<button type="button" class="' + (it.v === sel ? 'on' : '') + '" data-v="' + esc(it.v) + '">' + esc(it.label) + '</button>'; }).join('');
+      return items.map(function (it) { return '<button type="button" class="' + (it.v === sel ? 'on' : '') + '" data-v="' + esc(it.v) + '" aria-pressed="' + (it.v === sel) + '">' + esc(it.label) + '</button>'; }).join('');
     }
     $('#ageFilter').innerHTML = html(ages, filter.age);
     $('#genderFilter').innerHTML = html(gens, filter.gender);
@@ -75,6 +101,7 @@
       return (filter.age === 'all' || p.age === filter.age) && (filter.gender === 'all' || p.gender === filter.gender);
     });
     $('#shelfGrid').innerHTML = list.map(function (p) { return packCard(p, false); }).join('');
+    $('#shelfCount').textContent = '共 ' + list.length + ' 本';
     var empty = $('#shelfEmpty');
     if (!list.length) {
       empty.hidden = false;
@@ -83,17 +110,25 @@
   }
 
   function renderAgeTiles() {
-    var tiles = ['0–2 歲', '2–3 歲', '3–4 歲'].map(function (a) {
-      var n = D.packs.filter(function (p) { return p.age === a; }).length;
-      return '<a class="modecard" href="#/shelf?age=' + encodeURIComponent(a) + '"><h3>' + esc(a) + '</h3><p>' + n + ' 套現成繪本</p></a>';
+    var tiles = ['0–2 歲', '2–3 歲', '3–4 歲'].map(function (a, i) {
+      var list = D.packs.filter(function (p) { return p.age === a; });
+      var pic = list[0] ? '<img src="' + thumb(list[0].cover) + '" alt="" loading="lazy" decoding="async">' : '';
+      return '<a class="agetile t' + i + '" href="#/shelf?age=' + encodeURIComponent(a) + '">' + pic + '<span><b>' + esc(a) + '</b><small>' + list.length + ' 套現成繪本</small></span></a>';
     });
-    tiles.push('<a class="modecard sel" href="#/create/prompt"><h3>✍️ Prompt 制</h3><p>幾多歲都得，自己生圖</p></a>');
+    var st = D.styles[0] && D.styles[0].img;
+    tiles.push('<a class="agetile t3" href="#/create/prompt">' + (st ? '<img src="' + thumb(st) + '" alt="" loading="lazy" decoding="async">' : '') + '<span><b>Prompt 制</b><small>幾多歲都得，自己生圖</small></span></a>');
     $('#ageTiles').innerHTML = tiles.join('');
   }
 
   function initHome() {
     renderFeatured();
     renderAgeTiles();
+    $('#homeModes').innerHTML = modesHtml();
+    var fb = $('.filterbar');
+    window.addEventListener('scroll', function () {
+      if (!fb || fb.offsetParent === null) return;
+      fb.classList.toggle('stuck', window.scrollY > 40 && fb.getBoundingClientRect().top <= parseFloat(getComputedStyle(fb).top) + 1);
+    }, { passive: true });
     renderFilters();
     renderShelf();
     function bind(id, key) {
@@ -111,12 +146,19 @@
   /* ---------- 製作：揀整法 ---------- */
   function renderChooser(root) {
     root.innerHTML =
-      '<div class="formwrap"><div class="q-head"><h2>開始整書</h2><p>揀一種整法</p></div>' +
-      '<div class="modegrid" style="margin-top:16px">' +
-      '<a class="modecard" href="#/shelf"><span class="tag alt">即刻出書</span><h3>🥫 罐頭素材制</h3><p>喺書架揀一套現成插圖，填個名就出書連 PDF。</p></a>' +
-      '<a class="modecard sel" href="#/create/prompt"><span class="tag">最似你小朋友 · 推介</span><h3>✍️ Prompt 制</h3><p>網站幫你寫好成套 Prompt，拎去 ChatGPT／Gemini 生圖。</p></a>' +
-      '</div>' +
-      '<a class="cta ghost" href="#/skill" style="display:flex;margin-top:12px">📚 繪本 Skill（免費下載）</a></div>';
+      '<div class="formwrap wide"><div class="page-head"><h2>開始整書</h2><p>揀一種整法</p></div>' + modesHtml() + '</div>';
+  }
+
+  function progressHtml(step) {
+    return '<ol class="progress" aria-label="進度">' + ['填資料', '確認', '出書'].map(function (t, i) {
+      var n = i + 1;
+      return '<li class="' + (n < step ? 'ok' : n === step ? 'on' : '') + '"' + (n === step ? ' aria-current="step"' : '') + '><i>' + t + '</i></li>';
+    }).join('') + '</ol>';
+  }
+
+  function bookHero(pack, title, meta) {
+    return '<div class="bookhero"><div class="bh-cover"><img src="' + thumb(pack.cover) + '" alt="" decoding="async"></div>' +
+      '<div><h3 id="cTitle">《' + esc(title) + '》</h3><p>' + esc(meta) + '</p></div></div>';
   }
 
   /*CANNED-FORM-START*/
@@ -125,22 +167,26 @@
     if (C.art !== art) { C.art = art; C.step = 'form'; }
     if (C.step === 'gen') C.step = 'form';
     if (C.step === 'confirm') return canConfirm(root, pack);
-    var title = Book.fill(pack.title.zh, C.name || SAMPLE);
+    var title = Book.bookTitle(pack, C.lang, cleanName(C.name) || SAMPLE);
     root.innerHTML =
       '<div class="formwrap"><a class="backlink" href="#/shelf">‹ 換套書</a>' +
-      '<div class="q-head"><span class="tag alt">即刻出書</span><h2>罐頭素材制</h2><p>填晒下面三樣就出書。</p></div>' +
-      '<div class="card mt14">' +
-      '<div class="packmini mt0"><img src="assets/' + esc(pack.cover) + '" alt="" loading="lazy"><div><h3>《' + esc(title) + '》</h3><p>' + esc(packMeta(pack)) + '</p></div></div>' +
-      '<label class="flabel" for="cName">小朋友叫咩名？</label>' +
+      '<div class="page-head"><span class="tag alt">即刻出書</span><h2>罐頭素材制</h2><p>填晒下面三樣就出書。</p></div>' +
+      progressHtml(1) +
+      '<div class="card">' +
+      bookHero(pack, title, packMeta(pack)) +
+      '<label class="flabel mt24" for="cName">小朋友叫咩名？</label>' +
       '<input class="txtin" id="cName" data-field="name" type="text" maxlength="8" autocomplete="off" placeholder="例如：' + SAMPLE + '" value="' + esc(C.name) + '">' +
       '<div class="flabel" id="cLangLbl">用咩語言？</div>' +
       '<div class="row" id="cLang" data-field="lang" role="group" aria-labelledby="cLangLbl">' + chipsHtml(langItems(false), C.lang) + '</div>' +
       '<div class="flabel" id="cFmtLbl">想要咩格式？</div>' +
       '<div class="row" id="cFmt" data-field="format" role="group" aria-labelledby="cFmtLbl">' + chipsHtml(fmtItems(), C.fmt) + '</div>' +
-      '<button type="button" class="cta big mt24" id="cNext">睇確認 →</button>' +
+      '<button type="button" class="btn primary big mt24" id="cNext">睇確認 →</button>' +
       '</div></div>';
     var inp = $('#cName', root);
-    inp.addEventListener('input', function () { C.name = inp.value; inp.classList.remove('bad'); });
+    inp.addEventListener('input', function () {
+      C.name = inp.value; inp.classList.remove('bad');
+      $('#cTitle', root).textContent = '《' + Book.bookTitle(pack, C.lang, cleanName(inp.value) || SAMPLE) + '》';
+    });
     onChips(root, '#cLang', function (v) { C.lang = v; scrollKeep(function () { renderCanned(root, art); }); });
     onChips(root, '#cFmt', function (v) { C.fmt = v; scrollKeep(function () { renderCanned(root, art); }); });
     $('#cNext', root).addEventListener('click', function () {
@@ -155,11 +201,12 @@
   function canConfirm(root, pack) {
     var title = Book.bookTitle(pack, C.lang, C.name);
     root.innerHTML =
-      '<div class="formwrap"><div class="q-head"><span class="tag alt">確認</span><h2>確認一下</h2><p>無問題就生成繪本。</p></div>' +
-      '<div class="card mt14">' +
-      '<div class="packmini mt0"><img src="assets/' + esc(pack.cover) + '" alt="" loading="lazy"><div><h3>《' + esc(title) + '》</h3><p>' + esc(packMeta(pack)) + '</p></div></div>' +
+      '<div class="formwrap"><div class="page-head"><span class="tag alt">確認</span><h2>確認一下</h2><p>無問題就生成繪本。</p></div>' +
+      progressHtml(2) +
+      '<div class="card">' +
+      bookHero(pack, title, packMeta(pack)) +
       '<dl class="summary"><dt>小朋友名</dt><dd>' + esc(C.name) + '</dd><dt>語言</dt><dd>' + esc(Book.LANGS[C.lang].label) + '</dd><dt>格式</dt><dd>' + esc(Book.FORMATS[C.fmt].label) + '</dd></dl>' +
-      '<div class="btnrow"><button type="button" class="cta ghost" id="cBack">‹ 返去改</button><button type="button" class="cta big grow2" id="cGo">生成繪本</button></div>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="cBack">‹ 返去改</button><button type="button" class="btn primary big grow2" id="cGo">生成繪本</button></div>' +
       '</div></div>';
     $('#cBack', root).addEventListener('click', function () { C.step = 'form'; renderCanned(root, pack.art); window.scrollTo(0, 0); });
     $('#cGo', root).addEventListener('click', function () { canGenerate(root, pack); });
@@ -167,7 +214,7 @@
 
   function canGenerate(root, pack) {
     C.step = 'gen';
-    root.innerHTML = '<div class="formwrap"><div class="card genbox"><div class="spinner"></div><h2 class="gen-title">整緊 ' + esc(C.name) + ' 嘅繪本…</h2><p class="gen-sub">執緊插圖同文字</p></div></div>';
+    root.innerHTML = '<div class="formwrap">' + progressHtml(3) + '<div class="card genbox"><div class="flipbook" aria-hidden="true"><span></span><span></span><span></span></div><h2 class="gen-title">整緊 ' + esc(C.name) + ' 嘅繪本…</h2><p class="gen-sub">執緊插圖同文字</p></div></div>';
     var imgs = imageFiles(pack);
     var loads = imgs.map(function (f) { return new Promise(function (r) { var i = new Image(); i.onload = i.onerror = r; i.src = 'assets/' + f; }); });
     var wait = new Promise(function (r) { setTimeout(r, 900); });
@@ -287,38 +334,43 @@
     if (P.step === 'result') return promptResult(root);
     var opts = pageOptions(P);
     if (opts.indexOf(P.pages) < 0) P.pages = opts[opts.length - 1];
-    var themes = Object.keys(D.titles).map(function (t) { return { v: t, label: t }; }).concat([{ v: '__custom', label: '✍️ 自己寫主題' }]);
+    var themes = Object.keys(D.titles).map(function (t) { return { v: t, label: t }; }).concat([{ v: '__custom', label: '自己寫主題', icon: icon('make') }]);
     var bbNote = P.age === '0–2 歲' && D.promptStoriesBB[P.theme] ? '<div class="notebox">呢個主題有 0–2 歲專用 BB 版故事，已自動用。</div>' : '';
     var cp = matchingPack(P);
     var styleHtml = D.styles.map(function (s, i) {
-      return '<button type="button" class="opt' + (i === P.style ? ' sel' : '') + '" data-v="' + i + '">' +
-        (s.img ? '<img src="assets/' + esc(s.img) + '" alt="" loading="lazy">' : '<div class="noimg">🖼</div>') + esc(s.n.replace(/\s*★預設/, '')) + '</button>';
+      return '<button type="button" class="opt' + (i === P.style ? ' sel' : '') + '" data-v="' + i + '" aria-pressed="' + (i === P.style) + '">' +
+        (s.img ? '<img src="' + thumb(s.img) + '" alt="" loading="lazy" decoding="async">' : '<div class="noimg">' + UP_IC + '</div>') + esc(s.n.replace(/\s*★預設/, '')) + '</button>';
     }).join('');
     var age = D.ageType[P.age];
+    function sec(n, title, inner) { return '<div class="fsec"><h3 class="fsec-h"><i>' + n + '</i>' + title + '</h3>' + inner + '</div>'; }
     root.innerHTML =
-      '<div class="formwrap"><a class="backlink" href="#/create">‹ 返去揀整法</a>' +
-      '<div class="q-head"><span class="tag">最似你小朋友 · 推介</span><h2>Prompt 制：主角同書嘅設定</h2><p>一頁填晒，下一步出一條全書 Prompt。</p></div>' +
-      '<div class="card" style="margin-top:14px">' +
-      '<label class="flabel" for="pName">小朋友名</label><input class="txtin" id="pName" type="text" maxlength="8" autocomplete="off" placeholder="例如：' + SAMPLE + '" value="' + esc(P.name) + '">' +
-      '<div class="flabel">年齡</div><div class="row" id="pAge">' + chipsHtml(AGES.map(function (a) { return { v: a, label: a }; }), P.age) + '</div>' +
-      '<div class="flabel">性別</div><div class="row" id="pGender">' + chipsHtml(GENDERS.map(function (g) { return { v: g, label: g }; }), P.gender) + '</div>' +
-      '<div class="flabel">主題</div><div class="row" id="pTheme">' + chipsHtml(themes, P.custom ? '__custom' : P.theme) + '</div>' + (P.custom ? '<input class="txtin" id="pThemeTxt" type="text" maxlength="12" autocomplete="off" placeholder="例如：學踩單車（最多 12 字）" value="' + esc(P.theme) + '" style="margin-top:10px">' : '') + bbNote +
-      (cp ? '<div class="notebox warm">呢個主題有罐頭版，可以即刻出書 → <a href="#/create/can/' + esc(cp.art) + '">用罐頭版《' + esc(Book.fill(cp.title.zh, SAMPLE)) + '》</a></div>' : '') +
-      '<div class="flabel">語言<small>揀一次，鎖死</small></div><div class="row" id="pLang">' + chipsHtml(langItems(true), P.lang) + '</div>' +
-      (P.lang === 'wce' ? '<div class="flabel">拼音</div><div class="row" id="pPinyin">' + chipsHtml([{ v: 'on', label: '要拼音' }, { v: 'off', label: '唔要拼音' }], P.pinyin ? 'on' : 'off') + '</div>' : '') +
-      '<div class="flabel">頁數<small>跟故事節拍，最多 ' + opts[opts.length - 1] + ' 頁</small></div><div class="row" id="pPages">' + chipsHtml(opts.map(function (n) { return { v: String(n), label: n + ' 頁' }; }), String(P.pages)) + '</div>' +
-      '<div class="flabel">畫風</div><div class="styles" id="pStyle">' + styleHtml + '</div>' +
-      '<label class="flabel" for="pPhoto">相片參考<small>文字形容；相片可選，只做預覽，唔會上傳去任何伺服器</small></label>' +
-      '<textarea class="areain" id="pPhoto" placeholder="例如：短髮、圓臉、笑起上嚟有酒窩、鍾意著黃色衫">' + esc(P.photoText) + '</textarea>' +
-      '<div class="photo-prev"><button type="button" class="opt" id="pPhotoBtn">上載一張相（預覽）</button><input type="file" id="pPhotoFile" accept="image/*" hidden>' +
-      (P.photoURL ? '<img src="' + esc(P.photoURL) + '" alt="相片預覽"><button type="button" class="linkbtn" id="pPhotoDel">移除</button>' : '') + '</div>' +
-      '<label class="flabel" for="pExtras">加嘢<small>選填</small></label>' +
-      '<textarea class="areain" id="pExtras" placeholder="例如：加一隻小白兔做朋友、背景多啲花">' + esc(P.extras) + '</textarea>' +
-      '<div class="flabel">格式</div><div class="row" id="pFmt">' + chipsHtml(fmtItems(), P.fmt) + '</div>' +
-      '<details class="fold"' + (P.cpl ? ' open' : '') + '><summary>進階：一行幾多隻字（選填，預設照年齡建議）</summary><div class="fold-body">' +
-      '<p style="margin:0 0 8px;color:var(--ink2);font-size:14.5px">照年齡建議：中文每行最多 ' + age.maxZh + ' 隻字、英文 ' + age.maxEn + ' 個字、最多 ' + age.maxLines + ' 行。唔撳開就唔使答。</p>' +
-      '<label for="pCpl" style="font-weight:700;font-size:15px">中文每行最多</label> <input class="numin" id="pCpl" type="number" min="4" max="30" inputmode="numeric" placeholder="' + age.maxZh + '" value="' + esc(P.cpl) + '"> 隻字</div></details>' +
-      '<button type="button" class="cta big" id="pGo" style="margin-top:24px">確認，繼續 →</button>' +
+      '<div class="formwrap wide"><a class="backlink" href="#/create">‹ 返去揀整法</a>' +
+      '<div class="page-head"><span class="tag">最似你小朋友 · 推介</span><h2>Prompt 制：主角同書嘅設定</h2><p>一頁填晒，下一步出一條全書 Prompt。</p></div>' +
+      '<div class="card">' +
+      sec(1, '主角',
+        '<label class="flabel" for="pName">小朋友名</label><input class="txtin" id="pName" type="text" maxlength="8" autocomplete="off" placeholder="例如：' + SAMPLE + '" value="' + esc(P.name) + '">' +
+        '<div class="flabel">年齡</div><div class="row" id="pAge">' + chipsHtml(AGES.map(function (a) { return { v: a, label: a }; }), P.age) + '</div>' +
+        '<div class="flabel">性別</div><div class="row" id="pGender">' + chipsHtml(GENDERS.map(function (g) { return { v: g, label: g }; }), P.gender) + '</div>') +
+      sec(2, '故事',
+        '<div class="flabel">主題</div><div class="row" id="pTheme">' + chipsHtml(themes, P.custom ? '__custom' : P.theme) + '</div>' + (P.custom ? '<input class="txtin" id="pThemeTxt" type="text" maxlength="12" autocomplete="off" placeholder="例如：學踩單車（最多 12 字）" value="' + esc(P.theme) + '" style="margin-top:10px">' : '') + bbNote +
+        (cp ? '<div class="notebox warm">呢個主題有罐頭版，可以即刻出書 → <a href="#/create/can/' + esc(cp.art) + '">用罐頭版《' + esc(Book.fill(cp.title.zh, SAMPLE)) + '》</a></div>' : '') +
+        '<div class="flabel">語言<small>揀一次，鎖死</small></div><div class="row" id="pLang">' + chipsHtml(langItems(true), P.lang) + '</div>' +
+        (P.lang === 'wce' ? '<div class="flabel">拼音</div><div class="row" id="pPinyin">' + chipsHtml([{ v: 'on', label: '要拼音' }, { v: 'off', label: '唔要拼音' }], P.pinyin ? 'on' : 'off') + '</div>' : '') +
+        '<div class="flabel">頁數<small>跟故事節拍，最多 ' + opts[opts.length - 1] + ' 頁</small></div><div class="row" id="pPages">' + chipsHtml(opts.map(function (n) { return { v: String(n), label: n + ' 頁' }; }), String(P.pages)) + '</div>') +
+      sec(3, '畫面',
+        '<div class="flabel">畫風</div><div class="styles" id="pStyle">' + styleHtml + '</div>' +
+        '<label class="flabel" for="pPhoto">相片參考<small>文字形容；相片可選，只做預覽，唔會上傳去任何伺服器</small></label>' +
+        '<textarea class="areain" id="pPhoto" placeholder="例如：短髮、圓臉、笑起上嚟有酒窩、鍾意著黃色衫">' + esc(P.photoText) + '</textarea>' +
+        '<div class="photo-prev"><button type="button" class="opt" id="pPhotoBtn">' + UP_IC + '上載一張相（預覽）</button><input type="file" id="pPhotoFile" accept="image/*" hidden>' +
+        (P.photoURL ? '<img src="' + esc(P.photoURL) + '" alt="相片預覽"><button type="button" class="linkbtn" id="pPhotoDel">移除</button>' : '') + '</div>' +
+        '<label class="flabel" for="pExtras">加嘢<small>選填</small></label>' +
+        '<textarea class="areain" id="pExtras" placeholder="例如：加一隻小白兔做朋友、背景多啲花">' + esc(P.extras) + '</textarea>') +
+      sec(4, '輸出',
+        '<div class="flabel">格式</div><div class="row" id="pFmt">' + chipsHtml(fmtItems(), P.fmt) + '</div>' +
+        '<details class="fold"' + (P.cpl ? ' open' : '') + '><summary>進階：一行幾多隻字（選填，預設照年齡建議）</summary><div class="fold-body">' +
+        '<p style="margin:0 0 8px;color:var(--ink2);font-size:14.5px">照年齡建議：中文每行最多 ' + age.maxZh + ' 隻字、英文 ' + age.maxEn + ' 個字、最多 ' + age.maxLines + ' 行。唔撳開就唔使答。</p>' +
+        '<label for="pCpl" style="font-weight:700;font-size:15px">中文每行最多</label> <input class="numin" id="pCpl" type="number" min="4" max="30" inputmode="numeric" placeholder="' + age.maxZh + '" value="' + esc(P.cpl) + '"> 隻字</div></details>') +
+      '<button type="button" class="btn primary big" id="pGo" style="margin-top:26px">確認，繼續 →</button>' +
       '</div></div>';
 
     var redraw = function () { scrollKeep(function () { renderPrompt(root); }); };
@@ -373,19 +425,24 @@
     var slots = ['封面'].concat(M.rows.slice(1).map(function (r) { return '第 ' + r.label + ' 頁'; }));
     for (var k = M.rows.length; k < P.pages; k++) slots.push('第 ' + (k + 1) + ' 頁');
     P.ups = P.ups || []; P.texts = P.texts || [];
+    if (viewer) { viewer.destroy(); viewer = null; }
+    var nUp = slots.filter(function (s2, i) { return P.ups[i]; }).length;
     root.innerHTML =
-      '<div class="formwrap"><div class="q-head"><span class="tag alt">已完成</span><h2>《' + esc(M.title[0]) + '》全書 Prompt</h2><p>下面得一條全書 Prompt，成條複製一次貼俾你個 AI 就得，唔使分段貼。封面同內容嘅確認，條 Prompt 已經寫明叫個 AI 自己問你。</p></div>' +
+      '<div class="formwrap wide"><div class="page-head"><span class="tag alt">已完成</span><h2>《' + esc(M.title[0]) + '》全書 Prompt</h2><p>下面得一條全書 Prompt，成條複製一次貼俾你個 AI 就得，唔使分段貼。封面同內容嘅確認，條 Prompt 已經寫明叫個 AI 自己問你。</p></div>' +
       (M.comp ? '<div class="notebox warm">呢個主題有罐頭版，可以即刻出書 → <a href="#/create/can/' + esc(M.comp.art) + '">用罐頭版《' + esc(Book.fill(M.comp.title.zh, SAMPLE)) + '》</a></div>' : '') +
-      '<div class="actions"><button type="button" class="cta" id="rCopy">複製全條 Prompt</button><button type="button" class="cta done" id="rDl">下載 .md</button></div>' +
-      '<div class="promptbox" id="rPromptText" style="max-height:460px">' + esc(md) + '</div>' +
-      '<div class="card pp-card"><h3>拎圖返嚟砌書</h3><p>喺你個 AI 度出好圖之後，逐頁上載成品圖（封面＋' + nContent + ' 頁）返嚟呢度砌書；文字可改，雙語每行一種語言。圖會排喺上、字喺下。唔使再確認，上載齊就㩒「砌成書」。</p><div class="uplist">' +
+      '<div class="card promptcard"><div class="pc-head"><h3>全書 Prompt</h3></div>' +
+      '<div class="actions"><button type="button" class="btn primary" id="rCopy">複製全條 Prompt</button><button type="button" class="btn dark" id="rDl">下載 .md</button></div>' +
+      '<div class="promptbox" id="rPromptText">' + esc(md) + '</div></div>' +
+      '<div class="card pp-card"><div class="pc-head"><h3>拎圖返嚟砌書</h3><span>已上載 ' + nUp + ' / ' + slots.length + '</span></div><p>喺你個 AI 度出好圖之後，逐頁上載成品圖（封面＋' + nContent + ' 頁）返嚟呢度砌書；文字可改，雙語每行一種語言。圖會排喺上、字喺下。唔使再確認，上載齊就㩒「砌成書」。</p><div class="uplist">' +
       slots.map(function (s2, i) {
         var u = P.ups[i], tx = P.texts[i] != null ? P.texts[i] : (i > 0 && M.rows[i] ? M.rows[i].lines.join('\n') : '');
-        return '<div class="uprow"><div class="nm">' + esc(s2) + '</div>' + (u ? '<img src="' + esc(u.url) + '" alt="">' : '') + '<button type="button" class="opt" data-up="' + i + '">' + (u ? '換圖' : '上載圖') + '</button>' +
-          (i > 0 ? '</div><textarea class="areain" data-tx="' + i + '" placeholder="呢頁文字">' + esc(tx) + '</textarea>' : '</div>');
+        return '<div class="upslot"><div class="nm">' + esc(s2) + (u ? '<span class="tag alt">已上載</span>' : '') + '</div>' +
+          '<button type="button" class="uppic' + (u ? ' has' : '') + '" data-up="' + i + '" aria-label="' + esc(s2) + (u ? '：換圖' : '：上載圖') + '">' +
+          (u ? '<img src="' + esc(u.url) + '" alt=""><span class="chg">換圖</span>' : UP_IC + '<span>上載圖</span>') + '</button>' +
+          (i > 0 ? '<textarea class="areain" data-tx="' + i + '" placeholder="呢頁文字" aria-label="' + esc(s2) + '文字">' + esc(tx) + '</textarea>' : '') + '</div>';
       }).join('') + '</div><input type="file" id="wFile" accept="image/*" hidden>' +
-      '<button type="button" class="cta big mt24" id="wBuild">砌成書 →</button><div id="wBook"></div></div>' +
-      '<div class="btnrow"><button type="button" class="cta ghost" id="rBack">‹ 返去改設定</button></div></div>';
+      '<button type="button" class="btn primary big mt24" id="wBuild">砌成書 →</button><div id="wBook"></div></div>' +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="rBack">‹ 返去改設定</button></div></div>';
     $('#rCopy', root).addEventListener('click', function () {
       Share.copyText(md).then(function (ok) { Share.toast(ok ? '已複製全文，去貼俾 AI 啦' : '複製唔到，請手動揀字複製'); });
     });
@@ -416,7 +473,7 @@
         pack.pages.push(pg);
       }
       var opt = { name: P.name, lang: P.lang, fmt: P.fmt }, box = $('#wBook', root);
-      box.innerHTML = '<div class="bookframe"><div id="wViewer"></div></div><div class="actions"><button type="button" class="cta done wide" id="wDl">' + (P.fmt === 'img' ? '下載圖檔' : '下載 PDF') + '</button></div>';
+      box.innerHTML = '<div class="bookframe mt24"><div id="wViewer"></div></div><div class="actions"><button type="button" class="btn dark wide" id="wDl">' + (P.fmt === 'img' ? '下載圖檔' : '下載 PDF') + '</button></div>';
       if (viewer) viewer.destroy();
       viewer = Book.mount($('#wViewer', box), pack, opt);
       $('#wDl', box).addEventListener('click', function () {
@@ -439,12 +496,12 @@
     document.title = '《' + title + '》· Katy的小小故事屋';
     root.innerHTML =
       '<div class="bookwrap"><a class="backlink" href="#/shelf">‹ 揀其他書</a>' +
-      '<div class="q-head bookhead"><span class="tag alt">已完成</span><h2>《' + esc(title) + '》</h2><p>' + esc(pack.theme) + ' · ' + esc(pack.age) + ' · ' + esc(Book.LANGS[lang].label) + '</p></div>' +
+      '<div class="page-head center"><span class="tag alt">已完成</span><h2>《' + esc(title) + '》</h2><p>' + esc(pack.theme) + ' · ' + esc(pack.age) + ' · ' + esc(Book.LANGS[lang].label) + '</p></div>' +
       '<div class="bookframe"><div id="viewer"></div></div>' +
-      '<div style="margin-top:20px"><button type="button" class="cta big" id="bShare">↗ 分享俾朋友</button></div>' +
-      '<div class="actions"><button type="button" class="cta done" id="bDl">' + (isImg ? '下載圖檔' : '下載 PDF') + '</button><button type="button" class="cta ghost" id="bCopy">複製連結</button></div>' +
-      '<section class="block"><div class="card"><div class="kata"><div class="avatar">K</div><div><h3>認識 Katy</h3><p>幫小朋友整專屬繪本嘅媽媽。</p></div></div>' +
-      '<div class="links"><a href="' + KATY_SITE + '" target="_blank" rel="noopener">個人網站</a><a href="' + KATY_IG + '" target="_blank" rel="noopener">Instagram @misskw3_3</a></div></div></section></div>';
+      '<div class="share-row"><button type="button" class="btn primary big" id="bShare">' + icon('share') + '分享俾朋友</button></div>' +
+      '<div class="actions"><button type="button" class="btn dark" id="bDl">' + (isImg ? '下載圖檔' : '下載 PDF') + '</button><button type="button" class="btn ghost" id="bCopy">複製連結</button></div>' +
+      '<section class="katy"><div class="avatar">K</div><div><h3>認識 Katy</h3><p>幫小朋友整專屬繪本嘅媽媽。</p></div>' +
+      '<div class="links"><a href="' + KATY_SITE + '" target="_blank" rel="noopener">個人網站</a><a href="' + KATY_IG + '" target="_blank" rel="noopener">Instagram @misskw3_3</a></div></section></div>';
     viewer = Book.mount($('#viewer', root), pack, { name: name, lang: lang, fmt: fmt });
     $('#bShare', root).addEventListener('click', function () {
       Share.share({ title: '《' + title + '》', text: name + '嘅專屬繪本，一齊睇', url: location.href });
@@ -494,7 +551,11 @@
       view = 'skill';
     } else nav = 'home';
     showView(view);
-    $$('.nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === nav); });
+    $$('[data-nav]').forEach(function (a) {
+      var on = a.getAttribute('data-nav') === nav;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     if (scroll) { var t = document.getElementById(scroll); if (t) t.scrollIntoView(); }
     else window.scrollTo(0, 0);
   }
